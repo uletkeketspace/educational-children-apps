@@ -5,7 +5,6 @@ let volume = 1;
 /** Satu elemen dipakai terus: iPad hanya mengizinkan elemen yang pernah diputar lewat ketukan. */
 let audio: HTMLAudioElement | null = null;
 let nomor = 0;
-const adaRekaman = new Set(__REKAMAN__);
 
 export type SumberSuara = 'rekaman' | 'tts' | 'teks';
 
@@ -31,10 +30,20 @@ export function bukaSuara() {
   if (audio) return;
   audio = new Audio(SENYAP);
   audio.play().catch(() => { /* dicoba lagi saat Lipa bicara */ });
+  for (const g of ['suara/sapa', 'suara/umum']) for (const p of new Set(Object.values(__REKAMAN__).map((x) => x[0]))) if (p.startsWith(g)) muatPaket(p).catch(() => { /* dicoba lagi saat dipakai */ });
 }
 
 const tunggu = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const alamat = (berkas: string) => new URL(berkas, document.baseURI).href;
+const paket = new Map<string, Promise<Blob>>();
+function muatPaket(url: string): Promise<Blob> {
+  let p = paket.get(url);
+  if (!p) {
+    p = fetch(new URL(url, document.baseURI).href).then((r) => { if (!r.ok) throw new Error(`${r.status}`); return r.blob(); });
+    paket.set(url, p);
+    p.catch(() => paket.delete(url));
+  }
+  return p;
+}
 
 /** Ucapan baru selalu menghentikan yang lama. Tidak pernah melempar galat: teks tetap tampil. */
 export async function ucapkan(u: Ucapan): Promise<SumberSuara> {
@@ -42,7 +51,7 @@ export async function ucapkan(u: Ucapan): Promise<SumberSuara> {
   const saya = nomor;
   if (volume === 0) return 'teks';
   // Semua bagian harus punya rekaman; separuh rekaman dan separuh suara browser terdengar seperti dua orang.
-  if (u.berkas.length && u.berkas.every((b) => adaRekaman.has(b))) {
+  if (u.berkas.length && u.berkas.every((b) => __REKAMAN__[b])) {
     try {
       await putar(u.berkas, saya);
       return 'rekaman';
@@ -57,14 +66,18 @@ export async function ucapkan(u: Ucapan): Promise<SumberSuara> {
 /** Memutar berkas berurutan dengan jeda napas. Selesai begitu berkas pertama mulai berbunyi. */
 async function putar(berkas: string[], saya: number, ke = 0): Promise<void> {
   const a = (audio ??= new Audio());
-  a.src = alamat(berkas[ke]!);
+  const [url, awal, panjang] = __REKAMAN__[berkas[ke]!]!;
+  const blob = await muatPaket(url);
+  if (saya !== nomor) return;
+  if (a.src.startsWith('blob:')) URL.revokeObjectURL(a.src);
+  a.src = URL.createObjectURL(blob.slice(awal, awal + panjang, 'audio/mpeg'));
+  a.dataset.berkas = berkas[ke]!;
   a.volume = volume;
   a.onended = async () => {
     if (ke + 1 >= berkas.length) return;
     await tunggu(280);
     if (saya === nomor) putar(berkas, saya, ke + 1).catch(() => { /* teksnya tetap di layar */ });
   };
-  if (berkas[ke + 1]) void fetch(alamat(berkas[ke + 1]!)).catch(() => { /* hanya mempercepat */ });
   await a.play();
 }
 

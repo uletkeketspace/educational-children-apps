@@ -1,8 +1,8 @@
-"""Merekam suara Lipa dari naskah dengan Supertonic 3 (lokal, tanpa akun atau kunci API).
+"""Merekam suara Lipa dari naskah dengan Piper `id_ID-news_tts-medium` (penutur Indonesia; lokal, tanpa akun atau kunci API).
 
-  pip install sherpa-onnx praat-parselmouth soundfile numpy      (ffmpeg juga diperlukan)
+  pip install piper-tts praat-parselmouth sherpa-onnx numpy      (ffmpeg juga diperlukan)
   node scripts/naskah-suara.mjs naskah-suara.json
-  python scripts/suara/rekam.py --naskah naskah-suara.json --model DIR_SUPERTONIC [--whisper DIR_WHISPER_SMALL] [--hanya awalan]
+  python scripts/suara/rekam.py --naskah naskah-suara.json --model DIR_PIPER [--whisper DIR_WHISPER_SMALL] [--hanya awalan]
 
 Model: rilis `tts-models` dan `asr-models` di github.com/k2-fsa/sherpa-onnx.
 Tiap kalimat dibuat terpisah, nadanya disamakan ke suara dasar Lipa, lalu dibentuk menurut src/suara/intonasi.ts.
@@ -13,15 +13,38 @@ from multiprocessing import Pool
 import numpy as np, parselmouth, sherpa_onnx
 from parselmouth.praat import call
 
-SUARA, DASAR, RESONANSI, LANGKAH = 2, 232.0, 1.09, 16   # penutur, nada tengah (Hz), geseran formant
+DASAR, RESONANSI, LAJU, KOMA = 244.0, 1.05, .92, .22   # nada tengah (Hz), geseran formant, laju dasar, jeda koma (detik)
 A = argparse.Namespace()
 st = lambda r: 12 * np.log2(r)
 
 def mesin_tts(d):
-    f = lambda n: os.path.join(d, n)
-    m = sherpa_onnx.OfflineTtsSupertonicModelConfig(duration_predictor=f('duration_predictor.int8.onnx'), text_encoder=f('text_encoder.int8.onnx'),
-        vector_estimator=f('vector_estimator.int8.onnx'), vocoder=f('vocoder.int8.onnx'), tts_json=f('tts.json'), unicode_indexer=f('unicode_indexer.bin'), voice_style=f('voice.bin'))
-    return sherpa_onnx.OfflineTts(sherpa_onnx.OfflineTtsConfig(model=sherpa_onnx.OfflineTtsModelConfig(supertonic=m, num_threads=1, provider='cpu')))
+    from piper import PiperVoice
+    return PiperVoice.load(os.path.join(d, 'id_ID-news_tts-medium.onnx'))
+
+# "e" taling (é). Semua "e" lain dibaca pepet (ə). Kamus bawaan sering keliru: kue, empat, kertas.
+TALING = {'aneh': 'anéh', 'beda': 'béda', 'boleh': 'boléh', 'geser': 'gésér', 'kelereng': 'keléréng', 'kue': 'kué', 'lewat': 'léwat', 'pecah': 'pécah', 'mecah': 'mécah', 'nempel': 'némpél',
+    'mereka': 'meréka', 'merah': 'mérah', 'pendek': 'péndék', 'senti': 'sénti', 'sesi': 'sési', 'tebak': 'tébak', 'tempel': 'témpél', 'selesai': 'selésai'}
+EJAAN = {'masyaallah': 'masya allah', 'pop-up': 'popap', 'wusss': 'wuuus'}
+def huruf_e(kata):
+    if kata == 'eh': return 'é'
+    for k, v in TALING.items(): kata = kata.replace(k, v)
+    return re.findall('[eé]', kata)
+def fonem(v, teks):
+    """Fonem dari espeak, dengan "e" dibetulkan per kata. Tekanan pindah dari ə ke suku kata berikutnya."""
+    hasil = []
+    for kata in teks.split():
+        inti = re.sub(r"[^\w'-]", '', kata.lower()); ujung = re.search(r'[.,;!?…]*$', kata)[0].replace('…', '...')
+        f = ''.join(sum(v.phonemize(EJAAN.get(inti, inti)), []))
+        es, letak = huruf_e(inti), [m.start() for m in re.finditer('[əɛe]', f)]
+        if es and len(es) == len(letak):
+            f = list(f)
+            for h, i in zip(es, letak): f[i] = 'ɛ' if h == 'é' else 'ə'
+            f = ''.join(f); m = re.search('ˈə([^aiuoɛəˈ]*)([aiuoɛ])', f)
+            if m: f = f[:m.start()] + 'ə' + m[1] + 'ˈ' + m[2] + f[m.end():]
+        elif es: print('PERIKSA e:', inti, f, flush=True)
+        hasil.append(f + ujung)
+    return list(' '.join(hasil))
+
 def mesin_asr(d):
     f = lambda n: os.path.join(d, n)
     return sherpa_onnx.OfflineRecognizer.from_whisper(encoder=f('small-encoder.int8.onnx'), decoder=f('small-decoder.int8.onnx'), tokens=f('small-tokens.txt'), language='id', num_threads=1)
@@ -30,13 +53,26 @@ def pangkas(x, sr):
     n = int(sr * .01); e = np.sqrt(np.convolve(x * x, np.ones(n) / n, 'same')); i = np.where(e > e.max() * .02)[0]
     return x[max(0, i[0] - int(.02 * sr)): i[-1] + int(.06 * sr)]
 
+def regang_koma(x, sr, n):
+    """Memanjangkan hening terpanjang di dalam kalimat menjadi jeda koma yang jelas."""
+    if not n: return x
+    k = int(.01 * sr); e = np.array([np.sqrt(np.mean(x[i:i+k] ** 2)) for i in range(0, len(x) - k, k)]) < .02 * np.abs(x).max()
+    ruas, i = [], 0
+    while i < len(e):
+        j = i
+        while j < len(e) and e[j]: j += 1
+        if j - i >= 4: ruas.append((j - i, (i + j) // 2 * k))
+        i = j + 1
+    for pjg, di in sorted(sorted(ruas)[-n:], key=lambda r: -r[1]):
+        x = np.concatenate([x[:di], np.zeros(max(0, int((KOMA - pjg * .01) * sr))), x[di:]])
+    return x
+
 def kalimat(tts, p):
-    g = sherpa_onnx.GenerationConfig(); g.sid = SUARA; g.num_steps = LANGKAH; g.extra['lang'] = 'id'
-    g.speed = p['laju'] / RESONANSI
-    a = tts.generate(p['teks'].replace('…', '...'), g)
-    x = pangkas(np.array(a.samples, dtype=np.float64), a.sample_rate)
-    # Laju cuplik dinaikkan: resonansi ikut naik, sehingga suara terdengar lebih muda, bukan sekadar lebih tinggi.
-    sr = a.sample_rate * RESONANSI
+    from piper import SynthesisConfig
+    x = tts.phoneme_ids_to_audio(tts.phonemes_to_ids(fonem(tts, p['teks'])), SynthesisConfig(length_scale=RESONANSI / (p['laju'] * LAJU)))
+    x = regang_koma(pangkas(np.array(x, dtype=np.float64), 22050), 22050, p['teks'].rstrip(',').count(','))
+    # Laju cuplik dinaikkan sedikit: resonansi ikut naik, sehingga suara terdengar lebih muda, bukan sekadar lebih tinggi.
+    sr = 22050 * RESONANSI
     snd = parselmouth.Sound(x, sr); T = snd.duration
     man = call(snd, 'To Manipulation', .01, 110, 650)
     tier = call(man, 'Extract pitch tier')
@@ -44,7 +80,7 @@ def kalimat(tts, p):
     t = np.array([call(tier, 'Get time from index', i + 1) for i in range(n)]); f = np.array([call(tier, 'Get value at index', i + 1) for i in range(n)])
     if n > 3:
         tengah = np.median(f); s = st(f / tengah)
-        s = np.clip(s, -9, 9) * p['rentang']
+        s = np.clip(s, -8, 8) * p['rentang']
         # Bagian rendah diangkat: ujung kalimat yang jatuh dalam terdengar seperti penyiar, bukan teman bermain.
         s = np.where(s < 0, s * (.6 if p['rentang'] > 1.15 else .75), s)
         u = t / T
@@ -89,7 +125,7 @@ def rekam(d):
     n, h, y = terbaik
     y = np.tanh(y * 1.5) / 1.5; y *= min(1, .89 / np.abs(y).max())
     ke = os.path.join(A.ke, d['berkas']); os.makedirs(os.path.dirname(ke), exist_ok=True)
-    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'f32le', '-ar', '24000', '-ac', '1', '-i', '-', '-map_metadata', '-1', '-b:a', '48k', ke], input=y.astype(np.float32).tobytes(), check=True)
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'f32le', '-ar', '24000', '-ac', '1', '-i', '-', '-map_metadata', '-1', '-b:a', '40k', ke], input=y.astype(np.float32).tobytes(), check=True)
     return dict(id=d['id'], berkas=d['berkas'], lisan=d['lisan'], terdengar=h, beda=round(n, 3), detik=round(len(y) / 24000, 2))
 
 if __name__ == '__main__':

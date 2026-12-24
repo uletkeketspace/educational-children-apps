@@ -46,7 +46,7 @@ const catatPutar = () => {
   const xs: string[] = [];
   Object.assign(window, { __putar: xs });
   const asli = HTMLMediaElement.prototype.play;
-  HTMLMediaElement.prototype.play = function () { if (!this.dataset.c) { this.dataset.c = '1'; this.addEventListener('playing', () => { if (this.src.endsWith('.mp3')) xs.push(this.src.split('/audio/')[1]!); }); } return asli.call(this); };
+  HTMLMediaElement.prototype.play = function () { if (!this.dataset.c) { this.dataset.c = '1'; this.addEventListener('playing', () => { if (this.src.startsWith('blob:')) xs.push(this.dataset.berkas!.replace('audio/', '')); }); } return asli.call(this); };
 };
 
 test('rekaman Lipa berbunyi, cerita dibacakan berurutan, dan ucapan baru menghentikan yang lama', async ({ page }) => {

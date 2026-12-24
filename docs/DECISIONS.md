@@ -29,8 +29,12 @@
 - Query `?webgl=0` (paksa 2D) dan `?mutu=tetap` hanya berlaku di mode uji.
 
 ## Suara Lipa
-- **Sumber.** Rekaman dibuat komputer dengan Supertonic 3 (dijalankan lokal; tanpa akun, biaya, atau kunci). Kode MIT, model OpenRAIL-M. Suaranya buatan AI dan harus disebut demikian di Area Orang Tua (Fase 5) dan saat aplikasi disebarkan. Syarat lengkap OpenRAIL-M perlu dibaca sebelum rilis umum.
-- **Karakter.** Penutur 2: paling cerah dari 10 suara. Nada tengah dinaikkan ke 232 Hz dan resonansi 9% agar terdengar muda; ujung kalimat diangkat supaya tidak seperti penyiar.
+- **Sumber.** Rekaman dibuat komputer dengan Piper `id_ID-news_tts-medium`, model penutur Indonesia (dijalankan lokal; tanpa akun, biaya, atau kunci). Menggantikan Supertonic 3 yang multibahasa: "o"-nya bergeser 2,2 semiton (ciri aksen Inggris), penutur Indonesia 1,3.
+- **Lisensi belum jelas.** Kartu model yang disertakan salah isi (tertulis Malayalam), jadi asal data dan lisensi suara ini **harus dipastikan sebelum rilis umum**. Suaranya buatan AI dan harus disebut demikian di Area Orang Tua (Fase 5).
+- **Pelafalan.** "e" pepet dan "é" taling ditentukan oleh daftar `TALING` di `scripts/suara/rekam.py`, karena kamus espeak sering keliru (kue, empat, kertas). Kata baru yang memakai é harus ditambahkan ke sana.
+- **Jeda** mengikuti tanda baca (`JEDA` di `intonasi.ts`): koma 0,22 dtk, titik koma 0,38, titik 0,45, tanya 0,6, elipsis 0,75.
+- **Karakter.** Nada tengah 244 Hz, resonansi naik 5%; ujung kalimat diangkat supaya tidak seperti penyiar.
+- **Paket.** Saat build, rekaman digabung menjadi paket per level dan diputar per potongan, sehingga hanya beberapa berkas yang diunduh. Berkas asli tetap di `public/audio/`.
 - **Eskalasi.** `src/suara/intonasi.ts`: setiap kalimat dalam satu ucapan lebih tinggi dan sedikit lebih kuat daripada sebelumnya. Gerbang makin semangat; puncaknya `tutup.gerbang`.
 - **Batas keceriaan.** Tanggapan salah dan bantuan tetap paling tenang. Bila semuanya sama riang, pujian kehilangan arti dan kesalahan terdengar dirayakan.
 - **Cerita.** Direkam per kalimat. Pasangan nama dibuat tetap (10, bukan 90) supaya semuanya bisa direkam. Bila satu bagian tidak punya rekaman, seluruh ucapan memakai suara browser; dua suara tidak dicampur.

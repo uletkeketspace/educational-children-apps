@@ -1,1 +1,1 @@
-declare const __REKAMAN__: string[];
+declare const __REKAMAN__: Record<string, [paket: string, awal: number, panjang: number]>;
