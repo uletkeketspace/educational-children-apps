@@ -14,6 +14,7 @@ const tiruan = (bahasa: string) => {
 type Jendela = { __ucap: { teks: string; laju: number; nada: number }[]; __batal: number };
 
 test('suara cadangan id-ID membacakan soal tanpa nama anak dan bisa diulang', async ({ page }) => {
+  await page.route('**/*.mp3', (r) => r.abort());
   await page.addInitScript(tiruan, 'id-ID');
   await page.goto('/');
   await tanamProfil(page, { level: 'kali-4.4' });
@@ -30,11 +31,42 @@ test('suara cadangan id-ID membacakan soal tanpa nama anak dan bisa diulang', as
 });
 
 test('tanpa suara Indonesia hanya teks yang tampil, tidak dibaca dengan logat asing', async ({ page }) => {
+  await page.route('**/*.mp3', (r) => r.abort());
   await page.addInitScript(tiruan, 'en-US');
   await page.goto('/');
   await tanamProfil(page, { level: 'kali-4.1' });
   await page.reload();
   await masuk(page);
   await expect(page.locator('.gelembung')).toContainText('Ini Kampung Empat');
+  expect(await page.evaluate(() => (window as unknown as Jendela).__ucap)).toEqual([]);
+});
+
+/** Mencatat berkas yang benar-benar mulai berbunyi. */
+const catatPutar = () => {
+  const xs: string[] = [];
+  Object.assign(window, { __putar: xs });
+  const asli = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function () { if (!this.dataset.c) { this.dataset.c = '1'; this.addEventListener('playing', () => { if (this.src.endsWith('.mp3')) xs.push(this.src.split('/audio/')[1]!); }); } return asli.call(this); };
+};
+
+test('rekaman Lipa berbunyi, cerita dibacakan berurutan, dan ucapan baru menghentikan yang lama', async ({ page }) => {
+  await page.addInitScript(catatPutar);
+  await page.addInitScript(tiruan, 'id-ID');
+  await page.goto('/');
+  await tanamProfil(page, { level: 'kali-4.4' });
+  await page.reload();
+  await masuk(page);
+  const putar = () => page.evaluate(() => (window as unknown as { __putar: string[] }).__putar);
+  await expect.poll(async () => (await putar()).length, { timeout: 20_000 }).toBe(4);
+  const xs = await putar();
+  expect(xs[0]).toBe('k4.4.satu.mp3');
+  expect(xs.slice(1).every((x) => /^c-\w+\.mp3$/.test(x))).toBe(true);
+  await page.getByRole('button', { name: 'Dengarkan ceritanya lagi' }).click();
+  await expect.poll(async () => (await putar()).length).toBe(5);
+  await page.getByRole('button', { name: 'Intip petunjuk' }).click();
+  await expect.poll(async () => (await putar()).at(-1)).toBe('cerita.intip.kelompok-sama.mp3');
+  await page.waitForTimeout(6000);
+  expect((await putar()).length).toBe(6);
+  // Suara browser tidak ikut bicara bila rekamannya ada.
   expect(await page.evaluate(() => (window as unknown as Jendela).__ucap)).toEqual([]);
 });

@@ -1,5 +1,5 @@
 [
-  {"id": "sapa.1", "teks": "Assalamu'alaikum, {nama}! Aku Lipa, burung kertas.", "emosi": "semangat", "arahan": "Hangat, seperti menyambut teman lama.", "file": null, "dinamis": true},
+  {"id": "sapa.1", "teks": "Assalamu'alaikum, {nama}! Aku Lipa, burung kertas.", "emosi": "semangat", "arahan": "Hangat, seperti menyambut teman lama.", "file": "audio/sapa.1.mp3", "dinamis": true},
   {"id": "sapa.2", "teks": "Negeri kami buku pop-up raksasa. Lalu… wusss! Angin besar melipat semuanya.", "emosi": "terkejut", "arahan": "Jeda sebelum \"wusss\", lalu mata terbelalak.", "file": "audio/sapa.2.mp3"},
   {"id": "sapa.3", "teks": "Setiap kali kamu paham satu hal, satu bangunan berdiri lagi. Mau bantu aku?", "emosi": "penasaran", "arahan": "Penuh harap, naik di akhir.", "file": "audio/sapa.3.mp3"},
   {"id": "pulang#1", "teks": "Assalamu'alaikum! Senang kamu datang.", "emosi": "semangat", "arahan": "Ceria, tidak menyinggung lama absen.", "file": "audio/pulang-1.mp3"},
@@ -90,8 +90,8 @@
   {"id": "cerita.soal", "teks": "{cerita}", "emosi": "lembut", "arahan": "Mendongeng, beri jeda antar kalimat.", "file": null, "dinamis": true},
   {"id": "gerbang.soal.1", "teks": "Gerbang kampung mau terbuka. Ini kunci pertamanya.", "emosi": "semangat", "arahan": "Petualangan, bukan ujian.", "file": "audio/gerbang.soal.1.mp3"},
   {"id": "gerbang.soal.2", "teks": "Kunci berikutnya. Pakai trik yang kamu suka.", "emosi": "semangat", "arahan": "Santai.", "file": "audio/gerbang.soal.2.mp3"},
-  {"id": "gerbang.soal.3", "teks": "Yang ini agak besar. Lipat pelan-pelan.", "emosi": "lembut", "arahan": "Tenang.", "file": "audio/gerbang.soal.3.mp3"},
-  {"id": "gerbang.soal.4", "teks": "Boleh dibalik dulu, lho.", "emosi": "lembut", "arahan": "Memberi izin.", "file": "audio/gerbang.soal.4.mp3"},
+  {"id": "gerbang.soal.3", "teks": "Yang ini agak besar. Lipat pelan-pelan.", "emosi": "semangat", "arahan": "Makin seru, tetap sabar.", "file": "audio/gerbang.soal.3.mp3"},
+  {"id": "gerbang.soal.4", "teks": "Boleh dibalik dulu, lho.", "emosi": "semangat", "arahan": "Membagi rahasia kecil, makin dekat.", "file": "audio/gerbang.soal.4.mp3"},
   {"id": "gerbang.soal.5", "teks": "Kunci terakhir!", "emosi": "semangat", "arahan": "Bersemangat.", "file": "audio/gerbang.soal.5.mp3"},
   {"id": "gerbang.gambar", "teks": "Tunjukkan dengan gambar: 4 baris berisi 7. Lalu hitung.", "emosi": "penasaran", "arahan": "Mengajak menjelaskan.", "file": "audio/gerbang.gambar.mp3"},
   {"id": "gerbang.gambar.beres", "teks": "Gambarmu menjelaskan semuanya. Jadi, berapa jumlahnya?", "emosi": "bangga", "arahan": "Bangga pada penjelasannya.", "file": "audio/gerbang.gambar.beres.mp3"},

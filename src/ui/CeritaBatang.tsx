@@ -2,7 +2,6 @@ import { useMemo, useState } from 'preact/hooks';
 import type { Struktur } from '../../content/templat-cerita';
 import { buatAcak, kocok } from '../mesin/acak';
 import { batangBenar, batangKosong, buatCerita, periksaBatang, type Batang, type Kepingan } from '../mesin/cerita';
-import { bacaLisan } from '../suara/dialog';
 import { efek } from '../suara/efek';
 import { W } from '../tiga/warna';
 import { Ikon } from './ikon';
@@ -21,14 +20,13 @@ const KARTU: Record<Struktur, { nama: string; gambar: () => preact.JSX.Element }
 /** Baca → pilih struktur → susun batang → periksa batang → hitung → satuan. Urutannya tidak bisa dilompati. */
 export function CeritaBatang({ langkah: l, benih, selesai, catat }: PropLangkah<'cerita-batang'>) {
   const c = useMemo(() => buatCerita(l.struktur, l.a, l.b, benih, l.templat), [l.id]);
-  const lisan = bacaLisan(c.kalimat.join(' '));
   const [tahap, aturTahap] = useState<'struktur' | 'batang' | 'cocok' | 'hitung' | 'satuan' | 'beres'>('struktur');
   const [batang, aturBatang] = useState<Batang>(() => batangKosong(l.struktur));
   const [pegang, aturPegang] = useState<Kepingan | null>(null);
   const [salahBatang, aturSalahBatang] = useState(0);
   const [dicoba, aturDicoba] = useState<string[]>([]);
   const [hasil, aturHasil] = useState<HasilJawab | null>(null);
-  useUcapAwal(l.ucap, undefined, lisan);
+  useUcapAwal(l.ucap, undefined, c.kalimat);
 
   const pilihanStruktur = useMemo(() => {
     const lain: Struktur[] = l.struktur === 'jumlah' ? ['kelompok-sama', 'perbandingan'] : l.struktur === 'perbandingan' ? ['kelompok-sama', 'jumlah'] : ['jumlah', 'perbandingan'];
@@ -80,7 +78,7 @@ export function CeritaBatang({ langkah: l, benih, selesai, catat }: PropLangkah<
       {tahap !== 'hitung' && <Suasana senang={tahap === 'beres'} />}
       <div class="kartu-cerita">
         <p>{c.kalimat.map((k) => <span key={k}>{k} </span>)}</p>
-        <button type="button" class="bulat" aria-label="Dengarkan ceritanya lagi" onClick={() => bicara(l.ucap, undefined, lisan)}><Ikon nama="ulang" /></button>
+        <button type="button" class="bulat" aria-label="Dengarkan ceritanya lagi" onClick={() => bicara(l.ucap, undefined, c.kalimat)}><Ikon nama="ulang" /></button>
       </div>
       {tahap === 'struktur' && <>
         <p class="keterangan">Gambar mana yang cocok?</p>

@@ -121,7 +121,8 @@ describe('dialog', () => {
       expect(d.teks.trim()).not.toBe('');
       expect(['penasaran', 'semangat', 'lembut', 'terkejut', 'bangga']).toContain(d.emosi);
       expect(d.arahan.trim()).not.toBe('');
-      expect(d.dinamis ? d.file === null : /^audio\/[\w.-]+\.mp3$/.test(d.file ?? '')).toBe(true);
+      // cerita.soal seluruhnya berisi cerita; kalimatnya direkam satu per satu.
+      expect(d.id === 'cerita.soal' ? d.file === null : /^audio\/[\w.-]+\.mp3$/.test(d.file ?? '')).toBe(true);
     }
   });
   it('variasi minimal 5 dan tidak berulang berturut-turut', () => {

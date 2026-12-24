@@ -3,7 +3,7 @@ import { BAB_UJI, UJI } from '../config/app';
 import { bacaPengaturan, bacaSemuaProfil, PENGATURAN_AWAL, penyimpananTersedia, simpanPengaturan, simpanProfil, type Pengaturan } from '../data/simpan';
 import { levelBerikut, tanggalLokal, type Profil, type Tokoh } from '../mesin/kemajuan';
 import { aturVolumeEfek, bukaAudio } from '../suara/efek';
-import { aturVolumeSuara } from '../suara/suara';
+import { aturVolumeSuara, bukaSuara } from '../suara/suara';
 import { BuatProfil, Judul, PilihProfil, Sapaan } from './Awal';
 import { Ikon } from './ikon';
 import { LayarPanggung } from './Layar';
@@ -80,7 +80,7 @@ export function App() {
       </nav>
       {!tersimpan && <p class="peringatan" role="status">Kemajuan tidak bisa disimpan di browser ini. Permainan tetap jalan.</p>}
       <LayarPanggung tokoh={h.di === 'level' || h.di === 'sapa' ? profil?.tokoh ?? null : null} tampil={!diPeta} />
-      {h.di === 'judul' && <Judul mulai={() => { bukaAudio(); pergi({ di: semua?.length ? 'profil' : 'baru' }); }} />}
+      {h.di === 'judul' && <Judul mulai={() => { bukaAudio(); bukaSuara(); pergi({ di: semua?.length ? 'profil' : 'baru' }); }} />}
       {h.di === 'profil' && <PilihProfil profil={semua ?? []} pilih={lanjutProfil} baru={() => pergi({ di: 'baru' })} />}
       {h.di === 'baru' && <BuatProfil jadi={jadi} />}
       {h.di === 'sapa' && profil && <Sapaan nama={profil.nama} lanjut={keLevelPertama} />}

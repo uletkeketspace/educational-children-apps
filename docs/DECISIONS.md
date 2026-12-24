@@ -27,3 +27,12 @@
 - Musik belum ada, jadi penggesernya juga tidak ditampilkan. Ditambahkan bersama musiknya di Fase 5.
 - Mode uji (`npm run dev`, `npm run build:uji`) membuka bab ×4. Di build produksi bab itu terkunci sampai bab sebelumnya selesai, sehingga **build produksi belum bisa dimainkan sampai Fase 3**.
 - Query `?webgl=0` (paksa 2D) dan `?mutu=tetap` hanya berlaku di mode uji.
+
+## Suara Lipa
+- **Sumber.** Rekaman dibuat komputer dengan Supertonic 3 (dijalankan lokal; tanpa akun, biaya, atau kunci). Kode MIT, model OpenRAIL-M. Suaranya buatan AI dan harus disebut demikian di Area Orang Tua (Fase 5) dan saat aplikasi disebarkan. Syarat lengkap OpenRAIL-M perlu dibaca sebelum rilis umum.
+- **Karakter.** Penutur 2: paling cerah dari 10 suara. Nada tengah dinaikkan ke 232 Hz dan resonansi 9% agar terdengar muda; ujung kalimat diangkat supaya tidak seperti penyiar.
+- **Eskalasi.** `src/suara/intonasi.ts`: setiap kalimat dalam satu ucapan lebih tinggi dan sedikit lebih kuat daripada sebelumnya. Gerbang makin semangat; puncaknya `tutup.gerbang`.
+- **Batas keceriaan.** Tanggapan salah dan bantuan tetap paling tenang. Bila semuanya sama riang, pujian kehilangan arti dan kesalahan terdengar dirayakan.
+- **Cerita.** Direkam per kalimat. Pasangan nama dibuat tetap (10, bukan 90) supaya semuanya bisa direkam. Bila satu bagian tidak punya rekaman, seluruh ucapan memakai suara browser; dua suara tidak dicampur.
+- **Kejelasan** diperiksa dengan Whisper, bukan telinga manusia. Orang tua atau guru tetap perlu mendengarkan.
+- Mengubah teks dialog berarti merekam ulang: hapus mp3-nya, lalu ikuti petunjuk di `scripts/suara/rekam.py`.

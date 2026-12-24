@@ -1,5 +1,5 @@
 import { NAMA_CERITA, TEMPLAT, type Struktur, type TemplatCerita } from '../../content/templat-cerita';
-import { buatAcak, kocok, pilih } from './acak';
+import { buatAcak, bulat, pilih } from './acak';
 import type { Soal } from './tipe';
 
 export interface Cerita {
@@ -13,14 +13,18 @@ export interface Cerita {
   soal: Soal;
 }
 
+/** Pasangan nama tetap (bukan acak bebas) supaya semua kalimat cerita bisa direkam. */
+export const pasanganNama = (i: number): [string, string] => [NAMA_CERITA[i]!, NAMA_CERITA[(i + 1) % NAMA_CERITA.length]!];
+export const isiKalimat = (s: string, a: number, b: number, [nama, nama2]: [string, string]) => s
+  .replaceAll('{nama2}', nama2).replaceAll('{nama}', nama).replaceAll('{a}', String(a)).replaceAll('{b}', String(b));
+
 export function buatCerita(struktur: Struktur, a: number, b: number, benih: number, idTemplat?: string): Cerita {
   const r = buatAcak(benih);
   const cocok = TEMPLAT.filter((t) => t.struktur === struktur && a >= t.a[0] && a <= t.a[1] && b >= t.b[0] && b <= t.b[1]);
   const templat = TEMPLAT.find((t) => t.id === idTemplat) ?? (cocok.length ? pilih(r, cocok) : undefined);
   if (!templat) throw new Error(`Tidak ada templat ${struktur} untuk ${a}, ${b}`);
-  const [nama, nama2] = kocok(r, NAMA_CERITA);
-  const isi = (s: string) => s.replaceAll('{nama2}', nama2!).replaceAll('{nama}', nama!)
-    .replaceAll('{a}', String(a)).replaceAll('{b}', String(b));
+  const nama = pasanganNama(bulat(r, 0, NAMA_CERITA.length - 1));
+  const isi = (s: string) => isiKalimat(s, a, b, nama);
   const tambah = struktur === 'jumlah';
   return {
     templat, a, b, kalimat: templat.teks.map(isi), wadah: isi(templat.wadah),

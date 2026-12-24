@@ -9,7 +9,7 @@ Status fase: `docs/PLAN.md`. Keputusan kecil: `docs/DECISIONS.md`.
 - `npm run build` – build produksi; `npm run build:uji` – build dengan pintasan bab ×4
 - `npm test` – Vitest (logika); `npm run test:e2e` – Playwright (membangun mode uji sendiri)
 - `npm run ukuran` – ukuran gzip terhadap anggaran
-- `npm run export-dialog` / `npm run check-audio` – naskah dan rekaman suara
+- `npm run export-dialog` / `npm run check-audio` – naskah dan rekaman suara; merekam ulang: `scripts/suara/rekam.py`
 
 ## Struktur
 - `content/` data pelajaran: urutan bab, langkah per bab, templat cerita, dialog. Bukan kode.

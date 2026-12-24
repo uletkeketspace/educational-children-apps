@@ -1,14 +1,8 @@
-import type { Emosi, Ucapan } from './dialog';
-
-const NADA: Record<Emosi, { laju: number; nada: number }> = {
-  penasaran: { laju: 0.94, nada: 1.18 },
-  semangat: { laju: 1.05, nada: 1.25 },
-  lembut: { laju: 0.88, nada: 1.05 },
-  terkejut: { laju: 1.0, nada: 1.35 },
-  bangga: { laju: 0.96, nada: 1.15 },
-};
+import type { Ucapan } from './dialog';
+import { susunIntonasi } from './intonasi';
 
 let volume = 1;
+/** Satu elemen dipakai terus: iPad hanya mengizinkan elemen yang pernah diputar lewat ketukan. */
 let audio: HTMLAudioElement | null = null;
 let nomor = 0;
 const adaRekaman = new Set(__REKAMAN__);
@@ -27,23 +21,30 @@ export const aturVolumeSuara = (v: number) => { volume = v; if (audio) audio.vol
 
 export function diam() {
   nomor++;
-  audio?.pause();
-  audio = null;
+  if (audio) { audio.onended = null; audio.pause(); }
   if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
 }
 
+const SENYAP = 'data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQgAAACAgICAgICAgA==';
+/** Dipanggil dari ketukan pertama, supaya ucapan berikutnya boleh berbunyi tanpa ketukan. */
+export function bukaSuara() {
+  if (audio) return;
+  audio = new Audio(SENYAP);
+  audio.play().catch(() => { /* dicoba lagi saat Lipa bicara */ });
+}
+
 const tunggu = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const alamat = (berkas: string) => new URL(berkas, document.baseURI).href;
 
 /** Ucapan baru selalu menghentikan yang lama. Tidak pernah melempar galat: teks tetap tampil. */
 export async function ucapkan(u: Ucapan): Promise<SumberSuara> {
   diam();
   const saya = nomor;
   if (volume === 0) return 'teks';
-  if (u.file && adaRekaman.has(u.file)) {
+  // Semua bagian harus punya rekaman; separuh rekaman dan separuh suara browser terdengar seperti dua orang.
+  if (u.berkas.length && u.berkas.every((b) => adaRekaman.has(b))) {
     try {
-      audio = new Audio(new URL(u.file, document.baseURI).href);
-      audio.volume = volume;
-      await audio.play();
+      await putar(u.berkas, saya);
       return 'rekaman';
     } catch { if (saya !== nomor) return 'teks'; }
   }
@@ -53,20 +54,32 @@ export async function ucapkan(u: Ucapan): Promise<SumberSuara> {
   return 'tts';
 }
 
-/** Kalimat dibaca satu per satu dengan nada sedikit berbeda, dan jeda pada "…". */
+/** Memutar berkas berurutan dengan jeda napas. Selesai begitu berkas pertama mulai berbunyi. */
+async function putar(berkas: string[], saya: number, ke = 0): Promise<void> {
+  const a = (audio ??= new Audio());
+  a.src = alamat(berkas[ke]!);
+  a.volume = volume;
+  a.onended = async () => {
+    if (ke + 1 >= berkas.length) return;
+    await tunggu(280);
+    if (saya === nomor) putar(berkas, saya, ke + 1).catch(() => { /* teksnya tetap di layar */ });
+  };
+  if (berkas[ke + 1]) void fetch(alamat(berkas[ke + 1]!)).catch(() => { /* hanya mempercepat */ });
+  await a.play();
+}
+
+/** Cadangan: suara browser, dengan rancangan intonasi yang sama dengan rekaman. */
 async function bacakan(u: Ucapan, suara: SpeechSynthesisVoice, saya: number) {
-  const { laju, nada } = NADA[u.emosi];
-  const potongan = u.suara.split(/(?<=[.!?…])\s*/).filter((s) => /[\p{L}\d]/u.test(s));
-  for (const [i, teks] of potongan.entries()) {
+  for (const p of susunIntonasi(u.suara, u.emosi, u.puncak)) {
     if (saya !== nomor) return;
     await new Promise<void>((beres) => {
-      const x = new SpeechSynthesisUtterance(teks.replace('…', ','));
+      const x = new SpeechSynthesisUtterance(p.teks.replace('…', ','));
       x.voice = suara; x.lang = suara.lang; x.volume = volume;
-      x.rate = laju * (i % 2 ? 1.04 : 0.98);
-      x.pitch = Math.min(2, nada * (teks.endsWith('?') ? 1.08 : teks.endsWith('!') ? 1.05 : 0.97));
+      x.rate = p.laju;
+      x.pitch = Math.min(2, 1.25 * 2 ** ((p.nada + (p.akhir === 'seru' ? 1 : p.akhir === 'tanya' ? 0.8 : 0)) / 12));
       x.onend = x.onerror = () => beres();
       speechSynthesis.speak(x);
     });
-    await tunggu(teks.endsWith('…') ? 420 : 130);
+    await tunggu(p.jeda * 1000);
   }
 }

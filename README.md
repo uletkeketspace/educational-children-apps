@@ -13,4 +13,6 @@ npm run test:e2e   # alur di browser (perlu Chromium Playwright)
 
 Anak sebaiknya sudah mengenal ×2 dan ×3: strategi ×4 dibangun di atasnya, dan bab itu belum dibuat.
 
+Suara Lipa dibuat dengan AI (Supertonic 3), bukan rekaman manusia.
+
 Dokumen: [spesifikasi](docs/SPEC.md) · [rencana](docs/PLAN.md) · [keputusan](docs/DECISIONS.md)

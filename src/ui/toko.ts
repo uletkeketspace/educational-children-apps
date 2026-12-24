@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import type { Adegan, Aksi, Ekspresi } from '../mesin/tipe';
-import { ucapan, type Ucapan } from '../suara/dialog';
+import { bacaLisan, berkasKalimat, ucapan, type Ucapan } from '../suara/dialog';
 import { diam, ucapkan } from '../suara/suara';
 
 /** Penyimpan kecil yang bisa dilanggani; cukup untuk panggung dan ucapan Lipa. */
@@ -36,14 +36,14 @@ export function useAdegan(adegan: Adegan, ekspresi: Ekspresi = 'netral', padaAks
 }
 
 export const lipa = buatToko<Ucapan | null>(null);
-/** `tambahan` ikut dibacakan (mis. teks cerita) tetapi tidak ditampilkan di gelembung. */
-export function bicara(id: string, isi?: Record<string, string>, tambahan = '') {
+/** `cerita` ikut dibacakan kalimat demi kalimat, tetapi tidak ditampilkan di gelembung. */
+export function bicara(id: string, isi?: Record<string, string>, cerita: string[] = []) {
   const u = ucapan(id, isi);
-  const penuh = tambahan ? { ...u, suara: `${u.suara} ${tambahan}`, file: null } : u;
+  const penuh = { ...u, suara: [u.suara, ...cerita.map(bacaLisan)].join(' '), berkas: [...u.berkas, ...cerita.map(berkasKalimat)] };
   lipa.atur(penuh);
   void ucapkan(penuh);
 }
 export const ulangi = () => { if (lipa.nilai) { const u = { ...lipa.nilai }; lipa.atur(u); void ucapkan(u); } };
 export const berhentiBicara = () => { diam(); };
-export const useUcapAwal = (id: string, isi?: Record<string, string>, tambahan?: string) =>
-  useEffect(() => { bicara(id, isi, tambahan); }, [id]);
+export const useUcapAwal = (id: string, isi?: Record<string, string>, cerita?: string[]) =>
+  useEffect(() => { bicara(id, isi, cerita); }, [id]);
