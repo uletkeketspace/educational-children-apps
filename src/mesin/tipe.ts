@@ -64,7 +64,8 @@ export type Langkah = Dasar & (
       tipe: 'temukan-kesalahan'; adegan: Adegan; beres: string; bantuan: [string, string, string];
       sasaran: { jenis: 'kotak'; indeks: number } | { jenis: 'pernyataan'; pilihan: { teks: string; benar: boolean }[] };
     }
-  | { tipe: 'isi-jawaban'; soal: Soal; adegan: Adegan; beres?: string }
+  /** `ganti`: pilihan pengganti untuk faktor yang bukan angka bab, dipilih per sesi supaya Gerbang tidak bisa dihafal urutannya. */
+  | { tipe: 'isi-jawaban'; soal: Soal; adegan: Adegan; beres?: string; ganti?: number[] }
   | { tipe: 'cerita-batang'; struktur: Struktur; templat?: string; a: number; b: number }
   | { tipe: 'refleksi'; pilihan: Trik[] }
 );

@@ -3,10 +3,12 @@
  * Ubah setelah diuji bersama anak.
  */
 export const BELAJAR = {
-  /** Fase 2: jadwal Leitner (hari per kotak). */
+  /** Jadwal Leitner (hari per kotak). */
   leitnerHari: [1, 3, 7, 14, 30],
-  /** Fase 2: pemanasan ingatan. */
-  pemanasan: { min: 4, maks: 6 },
+  /** Pemanasan ingatan: banyak fakta, dan banyak soal lain sebelum yang salah muncul lagi. */
+  pemanasan: { min: 4, maks: 6, selaUlang: 2 },
+  /** Jalan Pintas Kertas: paling banyak peragaan per putaran, dan putaran saat Lipa menawarkan istirahat. */
+  pintas: { maksAjar: 3, tawarkanIstirahat: 2 },
   /** Fase 4: porsi perkalian di Dunia 2. */
   porsiKaliDiDunia2: 0.25,
 

@@ -3,12 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { bacaPengaturan, bacaSemuaProfil, simpanPengaturan, simpanProfil } from '../../src/data/simpan';
 import { kenaliSalah } from '../../src/mesin/salah';
 import { bangunanBerdiri, catatJawaban, levelBerikut, namaSah, rapikanNama, statusBab, statusLevel, type Profil } from '../../src/mesin/kemajuan';
-import { belumBenar, bentukLain, langkahLevel, nilaiLevel, sesiBaru, type Sesi } from '../../src/mesin/langkah-level';
+import { belumBenar, bentukLain, dasarLevel, langkahLevel, nilaiLevel, sesiBaru, type Sesi } from '../../src/mesin/langkah-level';
 import { jawabanSoal } from '../../src/mesin/fakta';
 import type { Soal } from '../../src/mesin/tipe';
 
 const profil = (selesai: string[] = []): Profil => ({
-  id: 'x', versi: 1, nama: 'Naila', tokoh: { jenis: 'putri', baju: 0, kulit: 0 }, dibuat: '2026-01-01', sesi: {}, aktif: null, fakta: {}, refleksi: [],
+  id: 'x', versi: 2, jadwal: {}, hariTerakhir: null, pemanasan: null, nama: 'Naila', tokoh: { jenis: 'putri', baju: 0, kulit: 0 }, dibuat: '2026-01-01', sesi: {}, aktif: null, fakta: {}, refleksi: [],
   selesai: Object.fromEntries(selesai.map((s) => [s, '2026-01-01'])),
 });
 
@@ -34,7 +34,8 @@ describe('Gerbang dan Jalan Pintas Kertas', () => {
     const tambahan = langkahLevel(s).slice(8);
     expect(tambahan.filter((l) => l.nilai).map((l) => l.id)).toEqual(['p1-g1', 'p1-g3', 'p1-g7']);
     const g3 = tambahan.find((l) => l.id === 'p1-g3')!;
-    expect(g3.tipe === 'isi-jawaban' && g3.soal).toEqual({ bentuk: 'misteri', a: 4, b: 8 });
+    const asal = dasarLevel('kali-4.5', 1).find((l) => l.id === 'g3')!;
+    expect(g3.tipe === 'isi-jawaban' && g3.soal).toEqual({ bentuk: 'misteri', a: 4, b: asal.tipe === 'isi-jawaban' && asal.soal.b });
     s = jawab(s, ['p1-g1', 'p1-g3']);
     expect(nilaiLevel(s)).toBe('pintas');
     s = { ...s, putaran: 2 };

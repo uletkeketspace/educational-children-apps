@@ -1,7 +1,9 @@
 import { useMemo, useRef, useState } from 'preact/hooks';
 import { NAMA_LEVEL, SEMUA_LEVEL } from '../../content/urutan-bab';
-import { bangunanBerdiri, catatJawaban, tanggalLokal, type Profil } from '../mesin/kemajuan';
+import { bangunanBerdiri, catatJawaban, ingat, selesaikanLevel, type Profil } from '../mesin/kemajuan';
 import { benihLangkah, langkahLevel, nilaiLevel, sesiBaru, type Sesi } from '../mesin/langkah-level';
+import { tanggalLokal } from '../mesin/tanggal';
+import { BELAJAR } from '../config/learning';
 import type { Soal } from '../mesin/tipe';
 import { efek } from '../suara/efek';
 import { CeritaBatang } from './CeritaBatang';
@@ -31,13 +33,15 @@ export function Level({ level, profil, simpan, keluar, main }: {
     if (s.langkah < langkah.length) return tulis(s);
     if (nilaiLevel(s) === 'pintas') { tulis({ ...s, putaran: s.putaran + 1 }); aturPintas(true); return; }
     const baru = !(level in profil.selesai);
-    simpan((p) => {
-      const { [level]: _, ...sisa } = p.sesi;
-      return { ...p, aktif: null, sesi: sisa, selesai: { ...p.selesai, [level]: p.selesai[level] ?? tanggalLokal() } };
-    });
+    simpan((p) => selesaikanLevel(p, level));
     aturTamat({ baru });
   };
-  const catat = (s: Soal, h: HasilJawab) => simpan((p) => catatJawaban(p, s, { salah: h.salah, dibantu: h.bantuan > 0 || h.salah.length > 0, ms: h.ms }));
+  // Hanya soal asli Gerbang yang menguji ingatan. Soal pengajaran dan Jalan Pintas baru saja diperagakan.
+  const menguji = !!l.nilai && !/^p\d+-/.test(l.id);
+  const catat = (s: Soal, h: HasilJawab) => simpan((p) => {
+    const q = catatJawaban(p, s, { salah: h.salah, dibantu: h.bantuan > 0 || h.salah.length > 0, ms: h.ms });
+    return menguji ? ingat(q, s, h.salah.length ? 'salah' : h.bantuan ? 'dibantu' : 'benar') : q;
+  });
 
   if (tamat) return <Penutup profil={profil} bab={info.simpul.id} baru={tamat.baru} gerbang={info.jenis === 'gerbang'} keluar={keluar} main={main} level={level} />;
   const umum = { benih: benihLangkah(sesi, l.id), selesai, catat };
@@ -48,7 +52,7 @@ export function Level({ level, profil, simpan, keluar, main }: {
       </div>
       <Gelembung />
       <div class="isi-langkah" key={pintas ? 'pintas' : l.id} data-langkah={l.id} data-tipe={l.tipe}>
-        {pintas ? <BukaPintas lanjut={() => aturPintas(false)} />
+        {pintas ? <BukaPintas putaran={sesi.putaran} lanjut={() => aturPintas(false)} nanti={keluar} />
           : l.tipe === 'narasi' ? <Narasi langkah={l} {...umum} />
           : l.tipe === 'manipulasi' ? <Manipulasi langkah={l} {...umum} />
           : l.tipe === 'prediksi' ? <Prediksi langkah={l} {...umum} />
@@ -61,10 +65,11 @@ export function Level({ level, profil, simpan, keluar, main }: {
   );
 }
 
-function BukaPintas({ lanjut }: { lanjut: () => void }) {
+function BukaPintas({ putaran, lanjut, nanti }: { putaran: number; lanjut: () => void; nanti: () => void }) {
+  const lelah = putaran >= BELAJAR.pintas.tawarkanIstirahat;
   useAdegan({ jenis: 'potret' }, 'menyemangati');
-  useUcapAwal('pintas.buka');
-  return <div class="kerja"><h2>Jalan Pintas Kertas</h2><Tombol utama padaKlik={lanjut}>Lewat sini</Tombol></div>;
+  useUcapAwal(lelah ? 'pintas.istirahat' : 'pintas.buka');
+  return <div class="kerja"><h2>Jalan Pintas Kertas</h2><Tombol utama padaKlik={lanjut}>Lewat sini</Tombol>{lelah && <button type="button" class="tautan" onClick={nanti}>Istirahat dulu</button>}</div>;
 }
 
 function Penutup({ profil, bab, baru, gerbang, keluar, main, level }: { profil: Profil; bab: string; baru: boolean; gerbang: boolean; keluar: () => void; main: (l: string) => void; level: string }) {

@@ -5,7 +5,7 @@ import { benihLangkah, langkahLevel, sesiBaru } from '../../src/mesin/langkah-le
 import type { Langkah, Soal } from '../../src/mesin/tipe';
 
 /** Menulis profil langsung ke IndexedDB supaya test bisa mulai dari level dan langkah tertentu. */
-export async function tanamProfil(page: Page, o: { level?: string; langkah?: number; selesai?: string[]; jenis?: 'putri' | 'putra'; nama?: string; hasil?: Record<string, boolean> } = {}) {
+export async function tanamProfil(page: Page, o: { level?: string; langkah?: number; selesai?: string[]; jenis?: 'putri' | 'putra'; nama?: string; hasil?: Record<string, boolean>; putaran?: number } = {}) {
   await page.evaluate(async (o) => {
     const db = await new Promise<IDBDatabase>((ok, gagal) => {
       const r = indexedDB.open('negeri-lipat', 1);
@@ -16,7 +16,7 @@ export async function tanamProfil(page: Page, o: { level?: string; langkah?: num
     tx.objectStore('profil').put({
       id: 'uji', versi: 1, nama: o.nama ?? 'Naila', tokoh: { jenis: o.jenis ?? 'putri', baju: 0, kulit: 1 }, dibuat: '2026-01-01T00:00:00Z',
       selesai: Object.fromEntries((o.selesai ?? []).map((l) => [l, '2026-01-01'])),
-      sesi: o.level ? { [o.level]: { level: o.level, benih: 7, langkah: o.langkah ?? 0, hasil: o.hasil ?? {}, putaran: 0 } } : {},
+      sesi: o.level ? { [o.level]: { level: o.level, benih: 7, langkah: o.langkah ?? 0, hasil: o.hasil ?? {}, putaran: o.putaran ?? 0 } } : {},
       aktif: o.level ?? null, fakta: {}, refleksi: [],
     });
     await new Promise((ok) => { tx.oncomplete = ok; });
@@ -80,8 +80,23 @@ export async function kerjakan(page: Page, l: Langkah, o: { benih: number; salah
     }
   }
 }
+/** Menjawab soal yang tampil di papan, dibaca dari teksnya. */
+export async function jawabPapan(page: Page, salah = false): Promise<string> {
+  const teks = (await page.locator('.soal').getAttribute('aria-label'))!, [a, b] = teks.match(/\d+/g)!.map(Number);
+  if (salah) await ketik(page, 99);
+  await ketik(page, teks.includes('× berapa') ? b! / a! : a! * b!);
+  await klik(page, 'Lanjut');
+  return teks;
+}
 export const BENIH = 7;
 export async function kerjakanLevel(page: Page, level: string, salah: string[] = []) {
   const s = sesiBaru(level, BENIH);
   for (const l of langkahLevel(s)) await kerjakan(page, l, { benih: benihLangkah(s, l.id), salah: salah.includes(l.id) });
 }
+
+export const bacaProfil = (page: Page) => page.evaluate(async () => {
+  const db = await new Promise<IDBDatabase>((ok) => { const r = indexedDB.open('negeri-lipat', 1); r.onsuccess = () => ok(r.result); });
+  const p = await new Promise((ok) => { const r = db.transaction('profil').objectStore('profil').get('uji'); r.onsuccess = () => ok(r.result); });
+  db.close();
+  return p;
+}) as Promise<import('../../src/mesin/kemajuan').Profil>;

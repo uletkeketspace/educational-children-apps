@@ -174,3 +174,4 @@ dialog form { display: grid; gap: 18px; justify-items: center; } dialog label { 
 }
 @media (max-width: 380px) and (max-aspect-ratio: 1/1) { .kartu { font-size: .95rem; } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
+.uji { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; border-top: 2px dashed currentColor; padding-top: 12px; }

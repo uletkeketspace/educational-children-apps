@@ -7,7 +7,7 @@ import { defineConfig, type Plugin } from 'vitest/config';
 const nama = /NAMA_APP = '([^']+)'/.exec(readFileSync('src/config/app.ts', 'utf8'))![1]!;
 
 /** Paket suara: sapaan kecil supaya cepat berbunyi, lalu satu paket per level, cerita, dan ucapan umum. */
-const grup = (f: string) => /^(sapa|pulang)/.test(f) ? 'sapa' : /^(c-|cerita|k\d+\.4|pujian\.cerita|gerbang\.cerita)/.test(f) ? 'cerita' : /^k\d+\.\d/.exec(f)?.[0].replace('.', '-') ?? 'umum';
+const grup = (f: string) => /^(sapa|pulang)/.test(f) ? 'sapa' : /^(c-|cerita|k\d+\.4|pujian\.cerita|gerbang\.cerita)/.test(f) ? 'cerita' : /^(pemanasan|pujian\.ingat)/.test(f) ? 'pemanasan' : /^k\d+\.\d/.exec(f)?.[0].replace('.', '-') ?? 'umum';
 const isi = new Map<string, { nama: string; data: Buffer }[]>();
 for (const f of existsSync('public/audio') ? readdirSync('public/audio').sort() : []) {
   if (f.endsWith('.mp3')) isi.set(grup(f), [...(isi.get(grup(f)) ?? []), { nama: f, data: readFileSync(`public/audio/${f}`) }]);

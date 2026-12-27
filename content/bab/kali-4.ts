@@ -82,17 +82,17 @@ export const KALI_4: Langkah[][] = [
     { id: 'cerita-3', tipe: 'cerita-batang', ucap: 'k4.4.tiga', struktur: 'perbandingan', templat: 'pb-pita', a: 4, b: 7 },
     { id: 'refleksi', tipe: 'refleksi', ucap: 'umum.refleksi.cerita', pilihan: ['susunan', 'gandakan', 'ingat'] },
   ],
-  // 5. Gerbang: 8 pertanyaan campuran.
+  // 5. Gerbang: 8 pertanyaan campuran. 4×7 (gambar) dan 4×10 (cerita) tetap; faktor lain berganti tiap sesi.
   [
-    { id: 'g1', nilai: true, tipe: 'isi-jawaban', ucap: 'gerbang.soal.1', soal: { bentuk: 'hasil', a: 4, b: 5 }, adegan: { jenis: 'potret' } },
-    { id: 'g2', nilai: true, tipe: 'isi-jawaban', ucap: 'gerbang.soal.2', soal: { bentuk: 'hasil', a: 6, b: 4 }, adegan: { jenis: 'potret' } },
-    { id: 'g3', nilai: true, tipe: 'isi-jawaban', ucap: 'gerbang.soal.3', soal: { bentuk: 'hasil', a: 4, b: 8 }, adegan: { jenis: 'potret' } },
+    { id: 'g1', nilai: true, tipe: 'isi-jawaban', ucap: 'gerbang.soal.1', soal: { bentuk: 'hasil', a: 4, b: 5 }, ganti: [2, 3, 5], adegan: { jenis: 'potret' } },
+    { id: 'g2', nilai: true, tipe: 'isi-jawaban', ucap: 'gerbang.soal.2', soal: { bentuk: 'hasil', a: 6, b: 4 }, ganti: [3, 5, 6], adegan: { jenis: 'potret' } },
+    { id: 'g3', nilai: true, tipe: 'isi-jawaban', ucap: 'gerbang.soal.3', soal: { bentuk: 'hasil', a: 4, b: 8 }, ganti: [8, 9], adegan: { jenis: 'potret' } },
     { id: 'g4', nilai: true, tipe: 'manipulasi', ucap: 'gerbang.gambar', beres: 'gerbang.gambar.beres',
       kegiatan: { jenis: 'atur-susunan', baris: 4, kolom: 7, awal: [2, 2], benda: 'kue' },
       bantuan: ['k4.2.susun.b1', 'k4.2.susun.b2', 'k4.2.susun.b3'], lalu: { bentuk: 'hasil', a: 4, b: 7 } },
-    { id: 'g5', nilai: true, tipe: 'isi-jawaban', ucap: 'gerbang.misteri', soal: { bentuk: 'misteri', a: 4, b: 5 }, adegan: { jenis: 'potret' } },
-    { id: 'g6', nilai: true, tipe: 'isi-jawaban', ucap: 'gerbang.soal.4', soal: { bentuk: 'hasil', a: 9, b: 4 }, adegan: { jenis: 'potret' } },
+    { id: 'g5', nilai: true, tipe: 'isi-jawaban', ucap: 'gerbang.misteri', soal: { bentuk: 'misteri', a: 4, b: 5 }, ganti: [2, 3, 5, 6], adegan: { jenis: 'potret' } },
+    { id: 'g6', nilai: true, tipe: 'isi-jawaban', ucap: 'gerbang.soal.4', soal: { bentuk: 'hasil', a: 9, b: 4 }, ganti: [8, 9], adegan: { jenis: 'potret' } },
     { id: 'g7', nilai: true, tipe: 'cerita-batang', ucap: 'gerbang.cerita', struktur: 'susunan-baris', templat: 'sb-kursi', a: 4, b: 10 },
-    { id: 'g8', nilai: true, tipe: 'isi-jawaban', ucap: 'gerbang.soal.5', soal: { bentuk: 'hasil', a: 4, b: 4 }, adegan: { jenis: 'potret' } },
+    { id: 'g8', nilai: true, tipe: 'isi-jawaban', ucap: 'gerbang.soal.5', soal: { bentuk: 'hasil', a: 4, b: 4 }, ganti: [2, 4, 6], adegan: { jenis: 'potret' } },
   ],
 ];

@@ -1,6 +1,9 @@
 import { ISI_BAB } from '../../content/bab';
 import { SEMUA_LEVEL, SIMPUL, idLevel } from '../../content/urutan-bab';
 import { faktaSoal } from './fakta';
+import { buatAcak } from './acak';
+import { jatuhTempo, majuPemanasan, masukkanBab, nilaiIngatan, pemanasanUsai, samakanJadwal, susunPemanasan, type DaftarJadwal, type HasilIngat, type Pemanasan } from './leitner';
+import { tanggalLokal } from './tanggal';
 import type { JenisSalah } from './salah';
 import type { Sesi } from './langkah-level';
 import type { Soal, Trik } from './tipe';
@@ -15,7 +18,7 @@ export interface CatatanFakta {
 }
 export interface Profil {
   id: string;
-  versi: 1;
+  versi: 2;
   nama: string;
   tokoh: Tokoh;
   dibuat: string;
@@ -25,14 +28,15 @@ export interface Profil {
   sesi: Record<string, Sesi>;
   /** Level yang sedang dimainkan saat aplikasi ditutup. */
   aktif: string | null;
-  /** `6-7-42:kali` → catatan. Jadwal Leitner memakai data ini mulai Fase 2. */
+  /** `6-7-42:kali` → catatan. */
   fakta: Record<string, CatatanFakta>;
   refleksi: { level: string; trik: Trik; tanggal: string }[];
+  /** Jadwal Leitner; berisi hanya fakta yang strateginya sudah diajarkan. */
+  jadwal: DaftarJadwal;
+  /** Hari belajar terakhir, untuk mengenali jam yang mundur. */
+  hariTerakhir: string | null;
+  pemanasan: Pemanasan | null;
 }
-
-/** Tanggal lokal perangkat, bukan UTC. */
-export const tanggalLokal = (d = new Date()) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 export const rapikanNama = (s: string) => s.replace(/[^\p{L}\p{M} ]/gu, '').replace(/\s+/g, ' ').trimStart().slice(0, 12);
 export const namaSah = (s: string) => /^[\p{L}\p{M}]+( [\p{L}\p{M}]+)*$/u.test(s.trim()) && s.trim().length <= 12;
@@ -84,4 +88,59 @@ export function catatJawaban(p: Profil, soal: Soal, hasil: { salah: JenisSalah[]
     salah: lama.salah + hasil.salah.length,
     msTerakhir: Math.round(hasil.ms), jenisSalah, terakhir: tanggalLokal(),
   } } };
+}
+
+export const profilBaru = (id: string, nama: string, tokoh: Tokoh, dibuat: string): Profil =>
+  ({ id, versi: 2, nama, tokoh, dibuat, selesai: {}, sesi: {}, aktif: null, fakta: {}, refleksi: [], jadwal: {}, hariTerakhir: null, pemanasan: null });
+
+/** Level yang menandai strategi sebuah bab sudah diajarkan. Bab ×1/÷1 tidak punya Trik Lipat. */
+const mengajarkanStrategi = (level: string): string | null => {
+  const l = SEMUA_LEVEL.find((x) => x.id === level);
+  if (!l) return null;
+  const penanda = l.simpul.level.includes('trik') ? 'trik' : 'lihat';
+  return l.jenis === penanda || l.jenis === 'gerbang' ? l.simpul.id : null;
+};
+const masukkan = (p: Profil, level: string, hari: string): Profil => {
+  const bab = mengajarkanStrategi(level);
+  return bab ? { ...p, jadwal: masukkanBab(p.jadwal, bab, hari, (k) => (p.fakta[k]?.salah ?? 0) > 0) } : p;
+};
+
+/** Profil Fase 1 mendapat jadwal dari level yang sudah selesai, dihitung sejak tanggal selesainya. */
+export function mutakhirkan(x: Omit<Profil, 'versi' | 'jadwal' | 'hariTerakhir' | 'pemanasan'> & { versi: number }): Profil {
+  if (x.versi >= 2) return x as Profil;
+  const p: Profil = { ...x, versi: 2, jadwal: {}, hariTerakhir: null, pemanasan: null };
+  return Object.entries(p.selesai).sort((a, b) => a[1].localeCompare(b[1])).reduce((q, [level, hari]) => masukkan(q, level, hari), p);
+}
+
+/** Hari belajar menurut profil ini; aman terhadap jam yang mundur. */
+export function samakanHari(p: Profil, kini = tanggalLokal()): Profil {
+  const { jadwal, hari } = samakanJadwal(p.jadwal, p.hariTerakhir, kini);
+  return hari === p.hariTerakhir && jadwal === p.jadwal ? p : { ...p, jadwal, hariTerakhir: hari };
+}
+
+export function selesaikanLevel(p0: Profil, level: string, kini = tanggalLokal()): Profil {
+  const p = samakanHari(p0, kini), hari = p.hariTerakhir!, { [level]: _, ...sesi } = p.sesi;
+  return masukkan({ ...p, aktif: null, sesi, selesai: { ...p.selesai, [level]: p.selesai[level] ?? hari } }, level, hari);
+}
+
+/** Memperbarui jadwal dari satu jawaban ingatan. Fakta yang belum diajarkan diabaikan. */
+export function ingat(p0: Profil, soal: Soal, hasil: HasilIngat, kini = tanggalLokal()): Profil {
+  const p = samakanHari(p0, kini), f = faktaSoal(soal), kunci = f && `${f.kunci}:${f.bentuk}`, x = kunci ? p.jadwal[kunci] : undefined;
+  return x ? { ...p, jadwal: { ...p.jadwal, [kunci!]: nilaiIngatan(x, hasil, p.hariTerakhir!) } } : p;
+}
+
+/** Menyiapkan pemanasan hari ini. `pemanasan` tetap null bila belum ada yang jatuh tempo. */
+export function siapkanPemanasan(p0: Profil, kini = tanggalLokal(), benih = Date.now() >>> 0): Profil {
+  const p = samakanHari(p0, kini), hari = p.hariTerakhir!;
+  if (p.pemanasan?.hari === hari) return p;
+  if (!jatuhTempo(p.jadwal, hari).length) return { ...p, pemanasan: null };
+  return { ...p, pemanasan: susunPemanasan(p.jadwal, hari, benih, buatAcak(benih)) };
+}
+export const perluPemanasan = (p: Profil, kini = tanggalLokal()): boolean => {
+  const q = siapkanPemanasan(p, kini);
+  return !!q.pemanasan && !pemanasanUsai(q.pemanasan);
+};
+export function jawabPemanasan(p: Profil, soal: Soal, hasil: HasilIngat, kini = tanggalLokal()): Profil {
+  const q = ingat(p, soal, hasil, kini);
+  return q.pemanasan ? { ...q, pemanasan: majuPemanasan(q.pemanasan, hasil) } : q;
 }

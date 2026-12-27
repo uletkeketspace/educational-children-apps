@@ -15,7 +15,20 @@
 - Batang yang salah tiga kali dibetulkan Lipa; anak mencocokkan dan menekan Periksa lagi.
 - Lulus Gerbang lebih dulu mendirikan kelima bangunan; Level 1–4 tetap bisa dikunjungi.
 - Tiap level menyimpan sesinya sendiri, jadi pindah level tidak menghapus kemajuan.
-- Setiap jawaban sudah dicatat per keluarga fakta; jadwal Leitner di Fase 2 memakai data itu.
+
+## Ingatan (Fase 2)
+- **Naik kotak hanya bila sudah jatuh tempo.** SPEC hanya membatasi "sekali sehari". Bila dibaca harfiah, fakta bisa sampai kotak 30 hari dalam 4 hari berturut-turut, tanpa bukti ingatannya bertahan. Benar sebelum tempo: tidak ada yang berubah.
+- **Yang menguji ingatan** hanya pemanasan dan soal asli Gerbang. Soal di level pengajaran dan Jalan Pintas baru saja diperagakan, jadi tidak menggerakkan jadwal.
+- **Fakta masuk jadwal** setelah level Trik Lipat (atau Lihat di bab ×1/÷1) selesai, atau setelah lulus Gerbang. Masuk 6 lalu 4 per hari, yang pernah salah lebih dulu.
+- **Dengan bantuan:** kotak tetap, tempo dihitung ulang dari hari itu. Salah menurunkan kotak paling banyak sekali sehari.
+- **Kurang dari 4 yang jatuh tempo:** ditambah fakta dengan tempo terdekat sampai 4. Tidak ada sama sekali: pemanasan dilewati.
+- **Yang salah** muncul sekali lagi setelah 2 soal lain, dalam bentuk lain (4×7, 7×4, atau 4×▢=28). Paling banyak 12 soal bila semuanya salah.
+- **Absen lama** tidak menurunkan kotak dan tidak menumpuk: 6 fakta terlemah dulu, sisanya hari berikutnya.
+- **Jam mundur.** Mundur satu hari dianggap pindah zona waktu: hari tertinggi tetap dipakai. Lebih dari itu dianggap jam sebelumnya keliru: seluruh jadwal digeser supaya tidak beku.
+- **Awal hari** selalu lewat peta, sekalipun ada level yang belum tuntas. Anak menekan tombol mulai sendiri; pemanasan lalu level.
+- **Gerbang** mengganti enam dari delapan faktornya tiap sesi, supaya percobaan berikutnya bukan hafalan urutan. Dalam satu sesi soalnya tetap, sehingga muat ulang aman.
+- **Jalan Pintas:** paling banyak 3 peragaan (±2 menit), semuanya sebelum soal, supaya jawaban tidak sekadar menggemakan gambar terakhir. Mulai putaran kedua Lipa menawarkan istirahat; sesinya disimpan.
+- **"Maju satu hari"** di dialog Suara hanya ada di mode uji.
 
 ## Tampilan dan teknis
 - Preact tanpa preset Vite; JSX ditangani TypeScript/Vite langsung. Tidak ada pustaka tambahan selain yang disebut SPEC, dua font, dan alat test.

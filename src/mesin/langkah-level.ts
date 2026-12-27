@@ -1,6 +1,6 @@
 import { ISI_BAB } from '../../content/bab';
 import { BELAJAR } from '../config/learning';
-import { benihDari } from './acak';
+import { benihDari, buatAcak, pilih } from './acak';
 import { jawabanSoal } from './fakta';
 import type { Langkah, Soal } from './tipe';
 
@@ -15,11 +15,22 @@ export interface Sesi {
 }
 export const sesiBaru = (level: string, benih: number): Sesi => ({ level, benih, langkah: 0, hasil: {}, putaran: 0 });
 
-export function dasarLevel(level: string): Langkah[] {
+/** Mengganti faktor soal Gerbang menurut benih sesi. Tidak ada fakta yang muncul dua kali. */
+function gantiFaktor(ls: Langkah[], angka: number, benih: number): Langkah[] {
+  const r = buatAcak(benih), terpakai = new Set<number>();
+  return ls.map((l) => {
+    if (l.tipe !== 'isi-jawaban' || !l.ganti || (l.soal.bentuk !== 'hasil' && l.soal.bentuk !== 'misteri')) return l;
+    const n = pilih(r, l.ganti.filter((x) => !terpakai.has(x)));
+    terpakai.add(n);
+    // Angka bab tetap di tempatnya, mis. 4 × n atau n × 4.
+    return { ...l, soal: l.soal.b === angka && l.soal.a !== angka ? { ...l.soal, a: n } : { ...l.soal, b: n } };
+  });
+}
+export function dasarLevel(level: string, benih = 0): Langkah[] {
   const [bab, no] = level.split('.');
   const langkah = ISI_BAB[bab!]?.[Number(no) - 1];
   if (!langkah) throw new Error(`Level ${level} belum punya isi`);
-  return langkah;
+  return gantiFaktor(langkah, Number(bab!.split('-')[1]), benih);
 }
 
 /** Faktor yang bukan 4, 4, dst: bagian yang dilipat pada peragaan. */
@@ -70,7 +81,7 @@ const asalId = (id: string) => id.replace(/^p\d+-/, '');
 /** Soal yang belum pernah benar di putaran mana pun. */
 export function belumBenar(sesi: Sesi): Langkah[] {
   const benar = new Set(Object.entries(sesi.hasil).filter(([, v]) => v).map(([id]) => asalId(id)));
-  return dasarLevel(sesi.level).filter((l) => l.nilai && !benar.has(l.id));
+  return dasarLevel(sesi.level, sesi.benih).filter((l) => l.nilai && !benar.has(l.id));
 }
 
 /**
@@ -78,13 +89,15 @@ export function belumBenar(sesi: Sesi): Langkah[] {
  * Putaran Jalan Pintas memakai daftar yang salah pada saat putaran itu dibuka.
  */
 export function langkahLevel(sesi: Sesi): Langkah[] {
-  const semua = [...dasarLevel(sesi.level)];
+  const semua = [...dasarLevel(sesi.level, sesi.benih)];
   for (let p = 1; p <= sesi.putaran; p++) {
     const sebelum: Sesi = { ...sesi, hasil: Object.fromEntries(Object.entries(sesi.hasil).filter(([id]) => {
       const m = /^p(\d+)-/.exec(id);
       return !m || Number(m[1]) < p;
     })) };
-    for (const l of belumBenar(sebelum)) semua.push(...jalanPintas(l, p));
+    // Semua peragaan dulu, baru soalnya: jawaban tidak sekadar digemakan dari peragaan yang baru saja dilihat.
+    const isi = belumBenar(sebelum).flatMap((l) => jalanPintas(l, p));
+    semua.push(...isi.filter((l) => !l.nilai).slice(0, BELAJAR.pintas.maksAjar), ...isi.filter((l) => l.nilai));
   }
   return semua;
 }

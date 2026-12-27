@@ -1,6 +1,6 @@
-import type { Profil } from '../mesin/kemajuan';
+import { mutakhirkan, type Profil } from '../mesin/kemajuan';
 
-export interface Pengaturan { suara: number; efek: number }
+export interface Pengaturan { suara: number; efek: number; /** Hanya mode uji. */ geserHari?: number }
 export const PENGATURAN_AWAL: Pengaturan = { suara: 1, efek: 0.6 };
 
 const NAMA_DB = 'negeri-lipat';
@@ -38,7 +38,7 @@ async function jalankan<T>(toko: 'profil' | 'lain', mode: IDBTransactionMode, f:
 export async function bacaSemuaProfil(): Promise<Profil[]> {
   const xs = (await jalankan('profil', 'readonly', (s) => s.getAll())) as Profil[] | undefined
     ?? [...cadangan.entries()].filter(([k]) => k.startsWith('p:')).map(([, v]) => v as Profil);
-  return xs.sort((a, b) => a.dibuat.localeCompare(b.dibuat));
+  return xs.map(mutakhirkan).sort((a, b) => a.dibuat.localeCompare(b.dibuat));
 }
 export async function simpanProfil(p: Profil): Promise<void> {
   cadangan.set(`p:${p.id}`, p);

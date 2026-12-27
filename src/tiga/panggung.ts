@@ -189,7 +189,9 @@ export class Panggung {
       const p = new Vector3(...l.di).project(this.kamera);
       if (el.textContent !== l.teks) el.textContent = l.teks;
       el.className = `label ${l.gaya ?? ''}`;
-      const st = `translate(${l.rata === 'kanan' ? '-100%' : l.rata === 'kiri' ? '0' : '-50%'},-50%) translate(${(((p.x + 1) / 2) * this.w).toFixed(1)}px,${(((1 - p.y) / 2) * this.h).toFixed(1)}px)`;
+      const x = (((p.x + 1) / 2) * this.w).toFixed(1), y = (((1 - p.y) / 2) * this.h).toFixed(1), rata = l.rata === 'kanan' ? '100%' : l.rata === 'kiri' ? '0%' : '50%';
+      // Persen mengacu pada lebar label sendiri, jadi label dijepit di dalam layar tanpa mengukur tata letak.
+      const st = `translate(clamp(4px, ${x}px - ${rata}, ${this.w - 4}px - 100%), calc(${y}px - 50%))`;
       if (el.style.transform !== st) el.style.transform = st;
     });
   }
