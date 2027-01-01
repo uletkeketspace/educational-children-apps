@@ -1,0 +1,10 @@
+.venv/
+node_modules/
+__pycache__/
+.pytest_cache/
+.env
+data/
+frontend/dist/
+frontend/public/pdfjs/
+frontend/e2e/output/
+*.tsbuildinfo

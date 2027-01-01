@@ -1,0 +1,5 @@
+fastapi==0.170.9
+uvicorn==0.58.0
+python-dotenv>=1.1,<2
+pdfplumber==0.11.11
+pypdf==7.4.2
